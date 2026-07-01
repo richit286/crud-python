@@ -28,3 +28,17 @@ class UserLogin(BaseModel):
 class UserUpdate(BaseModel):
     full_name: str = None  # None = kosong/tidak diisi
     email: str = None
+
+
+# ── SCHEMA UNTUK DAFTAR TUGAS ──────────────────────────────
+# Schema untuk membuat tugas baru dari form.
+class TaskCreate(BaseModel):
+    title: str
+    priority: str = "Sedang"
+    due_date: str = ""   # dikirim sebagai teks "YYYY-MM-DD", boleh kosong
+
+# Schema untuk edit tugas.
+class TaskUpdate(BaseModel):
+    title: str
+    priority: str = "Sedang"
+    due_date: str = ""

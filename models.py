@@ -5,7 +5,9 @@
 # kita tulis class Python, SQLAlchemy yang urus SQL-nya.
 # ============================================================
 
-from sqlalchemy import Column, Integer, String
+from datetime import datetime
+from sqlalchemy import Column, Integer, String, Boolean, Date, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
 from database import Base
 
 # Class User merepresentasikan tabel bernama "users" di database.
@@ -37,3 +39,38 @@ class User(Base):
 
     # Nama file foto profil. Kosong kalau belum upload.
     photo = Column(String, nullable=True)
+
+    # Relasi ke daftar Tugas
+    tasks = relationship(
+        "Task",
+        back_populates="owner",
+        cascade="all, delete-orphan"  # hapus semua tugas kalau user dihapus
+    )
+
+# Class Task merepresentasikan tabel bernama "tasks" di database.
+class Task(Base):
+
+    __tablename__ = "tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    #Foreign key ke tabel users. Setiap tugas harus punya pemilik (user).
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+
+    # Judul tugas, tidak boleh kosong
+    title = Column(String, nullable=False)
+
+    # Prioritas tugas: 1 = Rendah, 2 = Sedang, 3 = Tinggi
+    priority = Column(String, nullable=False, default="Sedang")
+
+    # Status tugas: True = selesai, False = belum selesai
+    is_done = Column(Boolean, nullable=False, default=False)
+
+    # Tenggat waktu tugas, boleh kosong (nullable=True)
+    due_date = Column(Date, nullable=True)
+
+    # Waktu Tugas dibuat, otomatis diisi saat record dibuat
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    # Relasi ke pemilik tugas (User)
+    owner = relationship("User", back_populates="tasks")

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Daftar Tugas - {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="card card-wider">
+
+    {# ── BARIS ATAS: judul + tombol kembali ke profil ── #}
+    <div class="top-bar">
+        <div>
+            <h1>Daftar Tugas</h1>
+            <p class="subtitle" style="text-align:left; margin-bottom:0;">
+                Milik @{{ user.username }}
+            </p>
+        </div>
+        <a href="/profile/{{ user.id }}" class="btn btn-secondary btn-inline">← Profil</a>
+    </div>
+
+    {# Progres singkat: berapa tugas yang sudah selesai #}
+    <p class="progress-text">
+        {{ done }} dari {{ total }} tugas selesai
+        {% if total > 0 %}({{ (done / total * 100) | round(0, 'floor') | int }}%){% endif %}
+    </p>
+
+    {# ── NOTIFIKASI ── #}
+    {% if request.query_params.get('created') %}
+    <div class="alert alert-success">Tugas berhasil ditambahkan!</div>
+    {% endif %}
+    {% if request.query_params.get('updated') %}
+    <div class="alert alert-success">Tugas berhasil diperbarui!</div>
+    {% endif %}
+    {% if request.query_params.get('deleted') %}
+    <div class="alert alert-success">Tugas berhasil dihapus!</div>
+    {% endif %}
+    {% if request.query_params.get('error') %}
+    <div class="alert alert-error">⚠️ Judul tugas tidak boleh kosong!</div>
+    {% endif %}
+
+    {# ── FORM TAMBAH TUGAS (Create) ── #}
+    <div class="section-title">Tambah Tugas Baru</div>
+    <form action="/tasks/{{ user.id }}/create" method="post">
+
+        <div class="form-group">
+            <label>Judul Tugas</label>
+            <input type="text" name="title" placeholder="Contoh: Kerjakan laporan mingguan"
+                   required autofocus>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Prioritas</label>
+                <select name="priority">
+                    {% for p in priorities %}
+                    <option value="{{ p }}" {% if p == 'Sedang' %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tenggat (opsional)</label>
+                <input type="date" name="due_date">
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Tambah Tugas</button>
+    </form>
+
+    <hr class="divider">
+
+    {# ── PENCARIAN ── #}
+    <form action="/tasks/{{ user.id }}" method="get" class="search-row">
+        {# bawa nilai filter aktif supaya tidak hilang saat mencari #}
+        <input type="hidden" name="filter" value="{{ filter }}">
+        <input type="text" name="q" value="{{ q }}" placeholder="Cari tugas...">
+        <button type="submit" class="btn btn-secondary">Cari</button>
+    </form>
+
+    {# ── TAB FILTER (Read dengan filter status) ── #}
+    <div class="filter-tabs">
+        <a href="/tasks/{{ user.id }}?filter=semua&q={{ q }}"
+           class="{% if filter == 'semua' %}active{% endif %}">Semua</a>
+        <a href="/tasks/{{ user.id }}?filter=aktif&q={{ q }}"
+           class="{% if filter == 'aktif' %}active{% endif %}">Aktif</a>
+        <a href="/tasks/{{ user.id }}?filter=selesai&q={{ q }}"
+           class="{% if filter == 'selesai' %}active{% endif %}">Selesai</a>
+    </div>
+
+    {# ── DAFTAR TUGAS (Read) ── #}
+    {% if tasks %}
+        {% for task in tasks %}
+        <div class="task-item {% if task.is_done %}done{% endif %}">
+
+            {# Checkbox untuk centang selesai/belum (Update).
+               onchange="this.form.submit()" → begitu diklik, form otomatis terkirim. #}
+            <form action="/tasks/{{ user.id }}/toggle/{{ task.id }}" method="post"
+                  style="margin:0; flex:0 0 auto;">
+                <input type="checkbox" class="task-check"
+                       {% if task.is_done %}checked{% endif %}
+                       onchange="this.form.submit()">
+            </form>
+
+            <div class="task-body">
+                <div class="task-title">{{ task.title }}</div>
+                <div class="task-sub">
+                    <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+                    {% if task.due_date %}
+                        {# Tandai merah kalau sudah lewat tenggat dan belum selesai #}
+                        {% if not task.is_done and task.due_date < today %}
+                            <span class="overdue">⏰ Terlambat: {{ task.due_date.strftime('%d %b %Y') }}</span>
+                        {% else %}
+                            <span>📅 {{ task.due_date.strftime('%d %b %Y') }}</span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            {# ── AKSI: edit (Update) & hapus (Delete) ── #}
+            <div class="task-actions">
+                <a href="/tasks/{{ user.id }}/edit/{{ task.id }}" class="btn btn-secondary">Edit</a>
+                <form action="/tasks/{{ user.id }}/delete/{{ task.id }}" method="post"
+                      onsubmit="return confirm('Yakin ingin menghapus tugas ini?')">
+                    <button type="submit" class="btn btn-danger">Hapus</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            {% if q %}
+                Tidak ada tugas yang cocok dengan "<strong>{{ q }}</strong>".
+            {% elif filter == 'selesai' %}
+                Belum ada tugas yang selesai.
+            {% elif filter == 'aktif' %}
+                Tidak ada tugas aktif. Semua beres! 🎉
+            {% else %}
+                Belum ada tugas. Tambahkan tugas pertama Anda di atas! ✅
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

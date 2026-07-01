@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Tugas{% endblock %}
+
+{% block content %}
+<div class="card card-wide">
+
+    <div class="top-bar">
+        <h1>Edit Tugas</h1>
+        <a href="/tasks/{{ user.id }}" class="btn btn-secondary btn-inline">← Kembali</a>
+    </div>
+    <p class="subtitle" style="text-align:left;">Perbarui detail tugas Anda</p>
+
+    <form action="/tasks/{{ user.id }}/edit/{{ task.id }}" method="post">
+
+        <div class="form-group">
+            <label>Judul Tugas</label>
+            <input type="text" name="title" value="{{ task.title }}" required autofocus>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Prioritas</label>
+                <select name="priority">
+                    {% for p in priorities %}
+                    <option value="{{ p }}" {% if p == task.priority %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tenggat (opsional)</label>
+                {# Input date butuh format YYYY-MM-DD untuk mengisi nilai awal #}
+                <input type="date" name="due_date"
+                       value="{{ task.due_date.strftime('%Y-%m-%d') if task.due_date else '' }}">
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+    </form>
+
+    <a href="/tasks/{{ user.id }}">
+        <button type="button" class="btn btn-secondary" style="margin-top:10px;">Batal</button>
+    </a>
+
+</div>
+{% endblock %}
